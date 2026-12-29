@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Attendance Admin</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;}
+  .container{display:flex;height:100vh;}
+  
+  /* SIDEBAR */
+  .sidebar{width:280px;background:#1a202c;color:#fff;padding:0;box-shadow:4px 0 20px rgba(0,0,0,.2);display:flex;flex-direction:column;}
+  .logo{text-align:center;padding:30px 20px;font-size:26px;font-weight:700;background:linear-gradient(135deg,#667eea,#764ba2);border-bottom:1px solid rgba(255,255,255,.1);letter-spacing:-0.5px;}
+  .nav-items{flex:1;padding:20px 0;overflow-y:auto;}
+  .nav-item{padding:16px 25px;cursor:pointer;transition:all .3s ease;border-left:4px solid transparent;display:flex;align-items:center;gap:12px;font-size:15px;color:#a0aec0;}
+  .nav-item:hover{background:rgba(102,126,234,.1);color:#fff;border-left-color:#667eea;}
+  .nav-item.active{background:rgba(102,126,234,.2);border-left-color:#667eea;color:#fff;font-weight:600;}
+  .nav-icon{font-size:20px;width:24px;text-align:center;}
+  
+  /* MAIN CONTENT */
+  .main-content{flex:1;padding:0;overflow-y:auto;background:#f7fafc;}
+  .header{background:#fff;padding:24px 40px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;}
+  .header h1{color:#2d3748;font-size:28px;font-weight:700;}
+  .user-info{display:flex;align-items:center;gap:15px;}
+  .user-avatar{width:45px;height:45px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;box-shadow:0 2px 8px rgba(102,126,234,.3);}
+  
+  .content-wrapper{padding:40px;}
+  
+  /* DASHBOARD CARDS */
+  .live-clock{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:20px 30px;border-radius:12px;font-size:22px;font-weight:600;text-align:center;margin-bottom:30px;box-shadow:0 4px 15px rgba(102,126,234,.3);}
+  .dashboard-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:25px;margin-bottom:40px;}
+  .card{background:#fff;padding:30px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);transition:all .3s ease;border:1px solid #e2e8f0;}
+  .card:hover{transform:translateY(-8px);box-shadow:0 8px 25px rgba(0,0,0,.12);}
+  .card-icon{width:60px;height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:18px;}
+  .card-title{color:#718096;font-size:14px;margin-bottom:8px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
+  .card-value{color:#2d3748;font-size:32px;font-weight:700;}
+  
+  /* CONTENT SECTIONS */
+  .content-section{display:none;}
+  .content-section.active{display:block;}
+  .section-title{font-size:28px;color:#2d3748;margin-bottom:25px;font-weight:700;display:flex;align-items:center;gap:12px;}
+  .section-title::before{content:'';width:4px;height:32px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:2px;}
+  
+  /* FORMS */
+  .form-container{background:#fff;padding:35px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);border:1px solid #e2e8f0;}
+  .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-bottom:20px;}
+  .form-group{margin-bottom:20px;}
+  .form-group label{display:block;margin-bottom:10px;color:#4a5568;font-weight:600;font-size:14px;}
+  .form-group input,.form-group select,.form-group textarea{width:100%;padding:14px;border:2px solid #e2e8f0;border-radius:10px;font-size:15px;transition:all .3s;}
+  .form-group input:focus,.form-group select:focus{outline:none;border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.1);}
+  .form-group input:disabled{background:#f7fafc;color:#718096;cursor:not-allowed;}
+  
+  /* BUTTONS */
+  .btn{padding:14px 32px;border:none;border-radius:10px;cursor:pointer;font-size:15px;font-weight:600;transition:all .3s;margin:5px;box-shadow:0 2px 8px rgba(0,0,0,.1);}
+  .btn-primary{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(102,126,234,.4);}
+  .btn-success{background:linear-gradient(135deg,#48bb78,#38a169);color:#fff;}
+  .btn-success:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(72,187,120,.4);}
+  .btn-danger{background:linear-gradient(135deg,#f56565,#e53e3e);color:#fff;}
+  .btn-danger:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(245,101,101,.4);}
+  .btn-info{background:linear-gradient(135deg,#4299e1,#3182ce);color:#fff;}
+  .btn-info:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(66,153,225,.4);}
+  
+  /* TABLES */
+  .table-container{background:#fff;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);overflow:hidden;margin-top:25px;border:1px solid #e2e8f0;}
+  table{width:100%;border-collapse:collapse;}
+  thead{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;}
+  th{padding:18px 20px;text-align:left;font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:0.5px;}
+  td{padding:16px 20px;color:#4a5568;}
+  tbody tr{border-bottom:1px solid #e2e8f0;transition:background .2s;}
+  tbody tr:hover{background:#f7fafc;}
+  tbody tr:last-child{border-bottom:none;}
+  
+  /* DOOR CONTROL */
+  .door-control{background:#fff;padding:40px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);text-align:center;border:1px solid #e2e8f0;}
+  .door-status{font-size:56px;margin:30px 0;font-weight:700;color:#2d3748;}
+  .door-buttons{display:flex;gap:20px;justify-content:center;margin-top:35px;flex-wrap:wrap;}
+  
+  /* ACTIVITY LOG */
+  .activity-log{background:#fff;padding:25px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);max-height:450px;overflow-y:auto;border:1px solid #e2e8f0;}
+  .log-item{padding:18px;border-left:4px solid #667eea;margin-bottom:15px;background:#f7fafc;border-radius:10px;transition:all .2s;}
+  .log-item:hover{background:#edf2f7;transform:translateX(5px);}
+  .log-time{color:#718096;font-size:13px;font-weight:600;margin-bottom:5px;}
+  
+  /* SEARCH & FILTERS */
+  .search-filter{display:flex;gap:15px;margin-bottom:25px;flex-wrap:wrap;}
+  .search-filter select,.search-filter button{padding:14px 20px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;font-weight:600;}
+  .search-filter select{flex:1;min-width:250px;}
+  
+  .action-btn{padding:10px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;}
+  
+  /* ENROLLMENT POPUP */
+  #enrollPopup{display:none;margin-top:25px;padding:25px;background:linear-gradient(135deg,#c6f6d5,#9ae6b4);border-radius:12px;text-align:center;font-weight:600;box-shadow:0 4px 15px rgba(72,187,120,.2);}
+  #enrollPopup h3{margin:0 0 12px;color:#065f46;font-size:20px;}
+  #enrollPopup p{color:#22543d;font-size:15px;}
+  
+  .countdown{font-size:22px;color:#e53e3e;margin-top:15px;font-weight:700;padding:15px;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+  .mail-status{margin-top:15px;padding:15px;background:#d1fae5;border-radius:10px;display:none;font-weight:600;color:#065f46;}
+  
+  /* CLASS SCHEDULER - UPDATED */
+  .class-scheduler{margin-top:40px;background:#fff;padding:35px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);border:1px solid #e2e8f0;}
+  .scheduler-title{font-size:22px;font-weight:700;color:#2d3748;margin-bottom:25px;display:flex;align-items:center;gap:10px;}
+  .scheduler-title::before{content:'📅';font-size:28px;}
+  .class-card{background:#f7fafc;border-radius:12px;padding:25px;margin-bottom:20px;border:2px solid #e2e8f0;transition:all .3s;}
+  .class-card:hover{border-color:#667eea;box-shadow:0 4px 12px rgba(102,126,234,.1);}
+  .class-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+  .class-number{font-size:18px;font-weight:700;color:#667eea;}
+  .class-inputs{display:grid;grid-template-columns:1fr 2fr;gap:15px;margin-bottom:15px;}
+  .class-inputs input{padding:14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;}
+  .class-inputs input:focus{border-color:#667eea;outline:none;}
+  .save-btn-wrapper{text-align:right;}
+  
+  /* SETTINGS */
+  .settings-section{background:#fff;padding:35px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);margin-bottom:25px;border:1px solid #e2e8f0;}
+  .settings-section h3{font-size:20px;font-weight:700;color:#2d3748;margin-bottom:20px;}
+  
+  /* RESPONSIVE */
+  @media(max-width:768px){
+    .sidebar{width:70px;}
+    .logo{font-size:20px;padding:20px 10px;}
+    .nav-item span{display:none;}
+    .content-wrapper{padding:20px;}
+    .class-inputs{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo">📚 Smart Attendance</div>
+    <div class="nav-items">
+      <div class="nav-item active" onclick="showSection('dashboard')">
+        <span class="nav-icon">🏠</span><span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="showSection('enrollment')">
+        <span class="nav-icon">👤</span><span>Enrollment</span>
+      </div>
+      <div class="nav-item" onclick="showSection('attendance')">
+        <span class="nav-icon">✓</span><span>Attendance</span>
+      </div>
+      <div class="nav-item" onclick="showSection('door-control')">
+        <span class="nav-icon">🚪</span><span>Door & Schedule</span>
+      </div>
+      <div class="nav-item" onclick="showSection('settings')">
+        <span class="nav-icon">⚙️</span><span>Settings</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="header">
+      <h1>Admin Dashboard</h1>
+      <div class="user-info">
+        <span style="font-weight:600;color:#4a5568;">Admin User</span>
+        <div class="user-avatar">A</div>
+      </div>
+    </div>
+
+    <div class="content-wrapper">
+      <!-- DASHBOARD -->
+      <div class="content-section active" id="dashboard">
+        <div class="live-clock" id="liveClock">--:--:--</div>
+        <div class="dashboard-cards">
+          <div class="card">
+            <div class="card-icon" style="background:#c6f6d5;color:#22543d;">👥</div>
+            <div class="card-title">Total Users</div>
+            <div class="card-value" id="totalUsers">0</div>
+          </div>
+          <div class="card">
+            <div class="card-icon" style="background:#bee3f8;color:#2c5282;">🚪</div>
+            <div class="card-title">Door Status</div>
+            <div class="card-value" id="doorStatus">Locked</div>
+          </div>
+        </div>
+        
+        <h3 class="section-title">Active Class</h3>
+        <div class="card" id="currentClassInfo" style="font-size:16px;color:#4a5568;">No class active</div>
+        <div class="countdown" id="countdownTimer"></div>
+        
+        <h3 class="section-title" style="margin-top:40px;">Recent Activity</h3>
+        <div class="activity-log" id="activityLog"></div>
+      </div>
+
+      <!-- ENROLLMENT -->
+      <div class="content-section" id="enrollment">
+        <h2 class="section-title">User Enrollment</h2>
+        <div class="form-container">
+          <form id="enrollForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label>User Type</label>
+                <select id="userType" required>
+                  <option value="student">Student</option>
+                  <option value="staff">Staff</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="studentName" placeholder="Full name" required>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group" id="classGroup">
+                <label>Class/Section</label>
+                <input type="text" id="classSection" placeholder="e.g., 10A">
+              </div>
+              <div class="form-group" id="roleGroup" style="display:none;">
+                <label>Role</label>
+                <select id="staffRole">
+                  <option value="teacher">Teacher</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Contact Mobile</label>
+                <input type="tel" id="parentMobile" placeholder="+91 9876543210" required>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label>Parent Gmail</label>
+                <input type="email" id="parentGmail" placeholder="parent@gmail.com" required>
+              </div>
+              <div class="form-group">
+                <label>Fingerprint ID</label>
+                <input type="text" id="fingerprintId" placeholder="Will be assigned" disabled>
+              </div>
+            </div>
+            
+            <button type="button" id="startEnrollBtn" class="btn btn-success">🔍 Start Enrollment</button>
+          </form>
+          <div id="enrollPopup">
+            <h3>Waiting for Fingerprint...</h3>
+            <p>Place finger on sensor</p>
+          </div>
+        </div>
+
+        <h3 class="section-title" style="margin-top:50px;">Enrolled Users</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Name</th>
+                <th>Class</th>
+                <th>Role</th>
+                <th>Mobile</th>
+                <th>Gmail</th>
+                <th>ID</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="enrolledTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ATTENDANCE -->
+      <div class="content-section" id="attendance">
+        <h2 class="section-title">Attendance Records</h2>
+        <div class="search-filter">
+          <select id="classSelect" onchange="loadAttendance()"></select>
+          <button class="btn btn-success" onclick="exportCSV()">📥 Export CSV</button>
+          <button class="btn btn-info" onclick="sendParentMail()">📧 Send Daily Report</button>
+        </div>
+        <div id="mailStatus" class="mail-status"></div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Class</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DOOR & SCHEDULE -->
+      <div class="content-section" id="door-control">
+        <h2 class="section-title">Door Control</h2>
+        <div class="door-control">
+          <h3 style="font-size:20px;color:#718096;margin-bottom:20px;">Current Status</h3>
+          <div class="door-status" id="liveDoorStatus">🔒 Locked</div>
+          <div class="door-buttons">
+            <button class="btn btn-success" onclick="sendDoor('unlock')">🔓 Unlock</button>
+            <button class="btn btn-danger" onclick="sendDoor('lock')">🔒 Lock</button>
+            <button class="btn btn-primary" onclick="sendDoor('emergency')">🚨 Emergency</button>
+          </div>
+        </div>
+
+        <div class="class-scheduler">
+          <div class="scheduler-title">Class Schedule Manager</div>
+          <p style="color:#718096;margin-bottom:30px;font-size:14px;">Schedule up to 2 classes with automatic attendance tracking (±5 minute window)</p>
+          
+          <!-- Class 1 -->
+          <div class="class-card">
+            <div class="class-header">
+              <div class="class-number">📚 Class 1</div>
+            </div>
+            <div class="class-inputs">
+              <div>
+                <label style="display:block;margin-bottom:8px;color:#4a5568;font-weight:600;font-size:13px;">Date & Time</label>
+                <input type="datetime-local" id="classTime1">
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:8px;color:#4a5568;font-weight:600;font-size:13px;">Class Name</label>
+                <input type="text" id="className1" placeholder="e.g., Python Programming 10A">
+              </div>
+            </div>
+            <div class="save-btn-wrapper">
+              <button class="btn btn-primary" onclick="saveClass(1)">💾 Save Class 1</button>
+            </div>
+          </div>
+
+          <!-- Class 2 -->
+          <div class="class-card">
+            <div class="class-header">
+              <div class="class-number">📚 Class 2</div>
+            </div>
+            <div class="class-inputs">
+              <div>
+                <label style="display:block;margin-bottom:8px;color:#4a5568;font-weight:600;font-size:13px;">Date & Time</label>
+                <input type="datetime-local" id="classTime2">
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:8px;color:#4a5568;font-weight:600;font-size:13px;">Class Name</label>
+                <input type="text" id="className2" placeholder="e.g., Mathematics 10B">
+              </div>
+            </div>
+            <div class="save-btn-wrapper">
+              <button class="btn btn-primary" onclick="saveClass(2)">💾 Save Class 2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="content-section" id="settings">
+        <h2 class="section-title">Settings</h2>
+        
+        <div class="settings-section">
+          <h3>🏫 School Information</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>School Name</label>
+              <input type="text" placeholder="Enter school name">
+            </div>
+            <div class="form-group">
+              <label>School Code</label>
+              <input type="text" placeholder="Enter school code">
+            </div>
+          </div>
+          <button class="btn btn-primary">💾 Save Changes</button>
+        </div>
+
+        <div class="settings-section">
+          <h3>🔔 Notification Settings</h3>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" checked> Send email notifications to parents
+            </label>
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" checked> Enable SMS alerts
+            </label>
+          </div>
+          <button class="btn btn-primary">💾 Save Changes</button>
+        </div>
+
+        <div class="settings-section">
+          <h3>⏰ Attendance Window</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Before Class (minutes)</label>
+              <input type="number" value="5" min="0" max="30">
+            </div>
+            <div class="form-group">
+              <label>After Class (minutes)</label>
+              <input type="number" value="5" min="0" max="30">
+            </div>
+          </div>
+          <button class="btn btn-primary">💾 Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, onValue, set, remove, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDfrmN9_V6CgPvVb1zthPNUxn2kKRJG_A8",
+    authDomain: "smart-attendance-f9b54.firebaseapp.com",
+    databaseURL: "https://smart-attendance-f9b54-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "smart-attendance-f9b54",
+    storageBucket: "smart-attendance-f9b54.firebasestorage.app",
+    messagingSenderId: "665018455405",
+    appId: "1:665018455405:web:d520c7210222de1fa27664"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  /* ---------- LIVE CLOCK ---------- */
+  setInterval(() => {
+    const d = new Date();
+    document.getElementById('liveClock').innerText = '🕐 ' + d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  }, 1000);
+
+  /* ---------- USER TYPE SWITCH ---------- */
+  document.getElementById('userType').addEventListener('change', e => {
+    const staff = e.target.value === 'staff';
+    document.getElementById('classGroup').style.display = staff ? 'none' : 'block';
+    document.getElementById('roleGroup').style.display = staff ? 'block' : 'none';
+  });
+
+  /* ---------- ENROLLMENT ---------- */
+  document.getElementById('startEnrollBtn').addEventListener('click', () => {
+    const type = document.getElementById('userType').value;
+    const name = document.getElementById('studentName').value.trim();
+    const cls = document.getElementById('classSection').value.trim() || "N/A";
+    const mobile = document.getElementById('parentMobile').value.trim();
+    const gmail = document.getElementById('parentGmail').value.trim();
+    const role = type === 'staff' ? document.getElementById('staffRole').value : "";
+    if (!name || !mobile || !gmail) return alert("Fill all fields");
+    const pending = { type, name, class: cls, mobile, gmail, role, fingerprintId: "pending" };
+    set(ref(db, 'pendingEnrollment'), pending);
+    set(ref(db, 'deviceMode/mode'), 'enrollment');
+    document.getElementById('enrollPopup').style.display = 'block';
+    document.getElementById('fingerprintId').value = 'Waiting...';
+  });
+
+  onValue(ref(db, 'pendingEnrollment'), snap => {
+    const d = snap.val();
+    if (d && d.fingerprintId && d.fingerprintId !== 'pending') {
+      document.getElementById('fingerprintId').value = d.fingerprintId;
+      document.getElementById('enrollPopup').innerHTML = `<h3>✅ Enrolled! ID: ${d.fingerprintId}</h3>`;
+      set(ref(db, `users/${d.fingerprintId}`), {
+        name: d.name, type: d.type, class: d.class, mobile: d.mobile, gmail: d.gmail, role: d.role || ""
+      });
+      set(ref(db, 'pendingEnrollment'), null);
+      set(ref(db, 'deviceMode/mode'), 'attendance');
+      document.getElementById('enrollForm').reset();
+      document.getElementById('enrollPopup').style.display = 'none';
+      alert("Enrollment Complete!");
+    }
+  });
+
+  /* ---------- LOAD ENROLLED USERS ---------- */
+  onValue(ref(db, 'users'), snap => {
+    const data = snap.val() || {};
+    const tbody = document.getElementById('enrolledTable');
+    tbody.innerHTML = '';
+    let total = 0;
+    Object.entries(data).forEach(([id, obj]) => {
+      total++;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${obj.type}</td><td>${obj.name}</td><td>${obj.class||'-'}</td>
+        <td>${obj.role||'-'}</td><td>${obj.mobile}</td><td>${obj.gmail}</td>
+        <td>${id}</td>
+        <td><button class="action-btn btn-danger" onclick="deleteUser('${id}')">🗑️ Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById('totalUsers').textContent = total;
+  });
+  window.deleteUser = id => confirm('Delete?') && remove(ref(db, `users/${id}`));
+
+  /* ---------- DOOR STATUS ---------- */
+  onValue(ref(db, 'door/status'), s => {
+    const st = s.val() || 'locked';
+    const txt = st === 'open' ? '🔓 Unlocked' : '🔒 Locked';
+    document.getElementById('liveDoorStatus').textContent = txt;
+    document.getElementById('doorStatus').textContent = st === 'open' ? 'Unlocked' : 'Locked';
+  });
+  window.sendDoor = cmd => set(ref(db, 'door/command'), cmd);
+
+  /* ---------- SAVE CLASS ---------- */
+  window.saveClass = n => {
+    const time = document.getElementById(`classTime${n}`).value;
+    const name = document.getElementById(`className${n}`).value.trim();
+    if (!time || !name) return alert("Fill time and name");
+    set(ref(db, `schedule/class${n}`), { datetime: time, name });
+    alert(`✅ Class ${n} saved successfully!`);
+  };
+
+  /* ---------- LOAD SAVED CLASSES ---------- */
+  ['1','2'].forEach(n => {
+    onValue(ref(db, `schedule/class${n}`), s => {
+      const c = s.val();
+      if (c) {
+        document.getElementById(`classTime${n}`).value = c.datetime;
+        document.getElementById(`className${n}`).value = c.name;
+      }
+    });
+  });
+
+  /* ---------- AUTO CLASS MANAGER ---------- */
+  setInterval(async () => {
+    const now = Date.now();
+    let activeKey = null;
+    for (let n = 1; n <= 2; n++) {
+      const snap = await get(ref(db, `schedule/class${n}`));
+      const c = snap.val();
+      if (!c) continue;
+      const ct = new Date(c.datetime).getTime();
+      const start = ct - 300000, end = ct + 300000;
+      if (now >= start && now <= end) {
+        const date = c.datetime.split('T')[0];
+        activeKey = `${date}_class${n}`;
+        document.getElementById('currentClassInfo').innerHTML = `<strong style="font-size:18px;color:#667eea;">${c.name}</strong><br><span style="color:#718096;">Time: ${new Date(c.datetime).toLocaleString()}</span><br><span style="color:#48bb78;">✓ Attendance Window: ±5 minutes</span>`;
+        const left = Math.max(0, Math.floor((end - now)/1000));
+        const mins = Math.floor(left/60);
+        const secs = left % 60;
+        document.getElementById('countdownTimer').innerHTML = `⏱️ Active: <strong>${mins}m ${secs}s remaining</strong>`;
+      }
+    }
+    const curSnap = await get(ref(db, 'currentClass'));
+    const curKey = curSnap.val();
+    if (activeKey && curKey !== activeKey) {
+      set(ref(db, 'currentClass'), activeKey);
+      populateClassSelect();
+    } else if (!activeKey && curKey) {
+      set(ref(db, 'currentClass'), null);
+      document.getElementById('currentClassInfo').innerHTML = '<span style="color:#718096;">No class active</span>';
+      document.getElementById('countdownTimer').innerHTML = '<span style="color:#e53e3e;">❌ Window Closed</span>';
+      populateClassSelect();
+    }
+  }, 1000);
+
+  /* ---------- POPULATE CLASS SELECT ---------- */
+  async function populateClassSelect() {
+    const select = document.getElementById('classSelect');
+    select.innerHTML = '<option value="">-- Select Class --</option>';
+    for (let n = 1; n <= 2; n++) {
+      const c = (await get(ref(db, `schedule/class${n}`))).val();
+      if (c) {
+        const date = c.datetime.split('T')[0];
+        const key = `${date}_class${n}`;
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = `${c.name} (${new Date(c.datetime).toLocaleString()})`;
+        select.appendChild(opt);
+      }
+    }
+    if (select.options.length > 1) { select.selectedIndex = 1; loadAttendance(); }
+  }
+
+  /* ---------- LOAD ATTENDANCE ---------- */
+  window.loadAttendance = () => {
+    const key = document.getElementById('classSelect').value;
+    if (!key) return;
+    onValue(ref(db, `attendance/${key}`), snap => {
+      const data = snap.val() || {};
+      const tbody = document.getElementById('attendanceTable');
+      tbody.innerHTML = '';
+      Object.entries(data).forEach(([id, obj]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${obj.name}</td><td>${obj.class}</td><td>${obj.time}</td>`;
+        tbody.appendChild(tr);
+      });
+    });
+  };
+
+  /* ---------- EXPORT CSV ---------- */
+  window.exportCSV = () => {
+    let csv = "Name,Class,Time\n";
+    document.querySelectorAll('#attendanceTable tr').forEach(tr => {
+      const cells = tr.querySelectorAll('td');
+      if (cells.length) csv += Array.from(cells).map(c=>c.innerText).join(',') + "\n";
+    });
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'attendance.csv'; a.click();
+  };
+
+  /* ---------- SEND DAILY REPORT ---------- */
+  window.sendParentMail = async () => {
+    const status = document.getElementById('mailStatus');
+    status.style.display = 'block';
+    status.innerHTML = "📤 Loading students...";
+
+    const key = document.getElementById('classSelect').value;
+    if (!key) return status.innerHTML = "⚠️ Select a class!";
+
+    const usersSnap = await get(ref(db, 'users'));
+    const allStudents = [];
+    usersSnap.forEach(child => {
+      const u = child.val();
+      if (u.type === 'student') allStudents.push({ id: child.key, ...u });
+    });
+
+    const attSnap = await get(ref(db, `attendance/${key}`));
+    const attended = attSnap.val() || {};
+
+    const present = [], absent = [];
+    allStudents.forEach(s => {
+      if (attended[s.id]) {
+        present.push({ name: s.name, email: s.gmail, time: attended[s.id].time, roll: s.id });
+      } else {
+        absent.push({ name: s.name, email: s.gmail, roll: s.id });
+      }
+    });
+
+    const selectedOpt = document.getElementById('classSelect').selectedOptions[0];
+    const className = selectedOpt ? selectedOpt.textContent.split(' (')[0] : 'Unknown Class';
+    const date = key.split('_')[0];
+
+    status.innerHTML = `📊 Found ${allStudents.length} students | Present: ${present.length} | Absent: ${absent.length}<br>📧 Sending emails...`;
+
+    const payload = {
+      action: "sendDailyReport",
+      date,
+      className,
+      present,
+      absent
+    };
+
+    try {
+      await fetch(
+        "https://script.google.com/macros/s/AKfycbzWVlrevKRZgbNUnDGVnCxSQo7mOfWIaGxfWmoqMQzMqVxJB_a_WdYWOL-h9odPt7BWfA/exec",
+        {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      status.innerHTML = `<span style="color:#065f46;">
+        ✅ SUCCESS! ${present.length} present + ${absent.length} absent emails queued.
+      </span>`;
+
+      const logRef = ref(db, 'logs/' + Date.now());
+      set(logRef, `${new Date().toLocaleString()} | Daily report sent for ${key} (${present.length}P/${absent.length}A)`);
+
+    } catch (e) {
+      status.innerHTML = `<span style="color:#e53e3e;">
+        ❌ FAILED: ${e.message}. Check internet or Apps Script URL.
+      </span>`;
+    }
+  };
+
+  /* ---------- LOGS ---------- */
+  onValue(ref(db, 'logs'), snap => {
+    const logs = Object.values(snap.val() || {}).reverse().slice(0,10);
+    const container = document.getElementById('activityLog');
+    container.innerHTML = '';
+    logs.forEach(l => {
+      const [time,...msg] = l.split('|');
+      const div = document.createElement('div'); div.className='log-item';
+      div.innerHTML = `<div class="log-time">${time.trim()}</div><div>${msg.join('|').trim()}</div>`;
+      container.appendChild(div);
+    });
+  });
+
+  /* ---------- NAVIGATION ---------- */
+  window.showSection = id => {
+    document.querySelectorAll('.content-section').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+    if (id==='attendance') populateClassSelect();
+  };
+
+  /* ---------- INIT ---------- */
+  populateClassSelect();
+</script>
+</body>
+</html>
